@@ -6,7 +6,7 @@ import { rng, clamp } from './rng.js';
 
 export const GROUND = ['dry', 'green', 'cliff', 'sand', 'dirt', 'cobble', 'salt'];
 const HG = /* glsl */`uniform highp sampler2D uH; uniform vec3 uW; // N, cell, half
-float hgt(vec2 p){ vec2 g=clamp((p+uW.z)/uW.y,vec2(0.),vec2(uW.x-1.001)); ivec2 i=ivec2(g); vec2 f=g-vec2(i); float a=texelFetch(uH,i,0).r,b=texelFetch(uH,i+ivec2(1,0),0).r,c=texelFetch(uH,i+ivec2(0,1),0).r,d=texelFetch(uH,i+ivec2(1,1),0).r; return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }`;
+float hgt(vec2 p){ vec2 g=clamp((p+uW.z)/uW.y,vec2(0.),vec2(uW.x-1.001)); ivec2 i=ivec2(g); vec2 f=g-vec2(i); float a=texelFetch(uH,i,0).r,b=texelFetch(uH,i+ivec2(1,0),0).r,c=texelFetch(uH,i+ivec2(0,1),0).r,d=texelFetch(uH,i+ivec2(1,1),0).r; float h=mix(mix(a,b,f.x),mix(c,d,f.x),f.y); vec2 o=max(abs(p)-uW.z+3.,0.); float e=length(o); if(e>0.) h=mix(h,h>0.?14.+sin(p.x*.0043)*9.+sin(p.y*.0051+p.x*.002)*9.:h,smoothstep(0.,520.,e)); return h; }`;
 
 export class Terrain {
   constructor(gfx, w) { // w: { N, cell, H:Float32Array, s1:Uint8Array RGBA, s2:Uint8Array RGBA, sea:bool, edge:number }
@@ -33,7 +33,7 @@ export class Terrain {
           void bl(inout Mt a,Mt b,float w){ float k=clamp((w*1.6-.3)+(b.h-a.h)*.9*step(.001,w),0.,1.)*smoothstep(0.,.12,w); k=max(k,smoothstep(.8,1.,w)); a.c=mix(a.c,b.c,k); a.n=mix(a.n,b.n,k); a.h=mix(a.h,b.h,k); }`)
           .replace('#include <map_fragment>', /* glsl */`
           if(max(abs(vW.x-uHole.x),abs(vW.z-uHole.y))<uHole.z) discard;
-          vec2 g=(vW.xz+uW.z)/uW.y/uW.x+.5/uW.x; float D=length(vW-cameraPosition); vec4 wn=texture2D(uNoise,vW.xz*.0021),wm=texture2D(uNoise,vW.xz*.031); vec2 jit=(wm.zw-.5)*7./(uW.x*uW.y); vec4 s1=texture2D(uT1,g+jit),s2=texture2D(uT2,g+jit); vec4 tn=texture2D(uTN,g); vec3 nn=vec3(tn.x*2.-1.,0.,tn.y*2.-1.); nn.y=sqrt(max(1.-dot(nn.xz,nn.xz),.05));
+          vec2 g=(vW.xz+uW.z)/uW.y/uW.x+.5/uW.x; float D=length(vW-cameraPosition); vec4 wn=texture2D(uNoise,vW.xz*.0021),wm=texture2D(uNoise,vW.xz*.031); vec2 jit=(wm.zw-.5)*7./(uW.x*uW.y); vec4 s1=texture2D(uT1,g+jit),s2=texture2D(uT2,g+jit); float oe=length(max(abs(vW.xz)-uW.z+3.,0.)); if(oe>0.){ float q=smoothstep(0.,300.,oe); vec2 w2=abs(fract(vW.xz*.00016+.5)-.5)*1.2+.2; s1=mix(s1,vec4(.35,0.,uSea>.5&&vW.y<2.?1.:0.,0.),q); s2=mix(s2,vec4(0.),q); } vec4 tn=texture2D(uTN,g); if(oe>0.) tn=mix(tn,vec4(.5,.5,.75,.5),smoothstep(0.,300.,oe)); vec3 nn=vec3(tn.x*2.-1.,0.,tn.y*2.-1.); nn.y=sqrt(max(1.-dot(nn.xz,nn.xz),.05));
           vec2 p=vW.xz; float far=smoothstep(60.,420.,D); vec2 q=mat2(.8,.6,-.6,.8)*p;
           Mt m=tx(0.,p*.22); if(far>0.){ Mt f=tx(0.,q*.047); m.c=mix(m.c,f.c,far); m.n=mix(m.n,f.n,far); m.h=mix(m.h,f.h,far*.5);} m.c*=vec3(.93,.92,.84);
           float lush=clamp(s1.r+(wn.y-.5)*.9+(wm.y-.5)*.35,0.,1.); Mt t=tx(1.,p*.2); if(far>0.){ Mt f=tx(1.,q*.043); t.c=mix(t.c,f.c,far); t.n=mix(t.n,f.n,far); } bl(m,t,lush);
@@ -52,7 +52,7 @@ export class Terrain {
     const m = new THREE.ShaderMaterial({ uniforms: { ...G, ...this.u, uC: { value: new THREE.Vector2() } }, vertexShader: `uniform vec2 uC; varying vec3 vW; void main(){ vW=position+vec3(uC.x,0.,uC.y); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`, fragmentShader: SKY_GLSL + HG + /* glsl */`
       uniform float uTime; uniform vec2 uWind; uniform sampler2D uNoise; varying vec3 vW;
       vec2 wv(vec2 p,float s,vec2 d,float v){ float e=.012; vec2 q=p*s+d*uTime*v; vec4 a=texture2D(uNoise,q),b=texture2D(uNoise,q+vec2(e,0.)),c=texture2D(uNoise,q+vec2(0.,e)); return vec2(a.y+a.z*.5-b.y-b.z*.5,a.y+a.z*.5-c.y-c.z*.5)/e; }
-      void main(){ vec3 V=cameraPosition-vW; float D=length(V); V/=D; vec2 p=vW.xz; float k=1./(1.+D*.0016); vec2 n=wv(p,.0065,uWind,.006)*.09+wv(p,.021,uWind.yx*vec2(1.,-1.),.013)*.075*k+wv(p,.083,uWind,.03)*.06*k*k; vec3 N=normalize(vec3(n.x,1.,n.y));
+      void main(){ vec3 V=cameraPosition-vW; float D=length(V); V/=D; vec2 p=vW.xz; float k=1./(1.+D*.0016); vec2 n=wv(p,.0065,uWind,.006)*.055+wv(p,.017,uWind.yx*vec2(1.,-1.),.011)*.042*k+wv(p,.061,uWind,.022)*.030*k+wv(p,.19,uWind.yx,.05)*.016*k*k; n*=.62; vec3 N=normalize(vec3(n.x,1.,n.y));
         float dep=-hgt(p); vec2 g=abs(p); if(max(g.x,g.y)>uW.z-uW.y*2.) dep=30.; dep=max(dep,0.); float F=.02+.98*pow(1.-max(dot(N,V),0.),5.); vec3 R=reflect(-V,N); R.y=abs(R.y); vec3 sky=skyBase(R); float sp=pow(max(dot(R,uSun),0.),mix(900.,90.,smoothstep(100.,3000.,D)))*mix(9.,1.6,smoothstep(100.,3000.,D));
         float sunh=max(uSun.y,.08); vec3 lit=(uSunCol*sunh*.45+uZen*.6+uHor*.3); vec3 deep=vec3(.006,.045,.062)*lit*1.5, shal=vec3(.08,.30,.28)*lit*.8; vec3 body=mix(shal,deep,1.-exp(-dep*.16)); body+=vec3(.02,.14,.12)*uSunCol*.05*clamp(n.x+n.y,0.,1.)*k;
         vec3 c=mix(body,sky,F)+uSunCol*sp; float fn=texture2D(uNoise,p*.045+uTime*.008).z, sw=sin(dep*2.4+uTime*.9+fn*7.); float foam=smoothstep(2.4,.0,dep)*smoothstep(.12,.75,sw*.5+fn*.8)*.85+smoothstep(.35,.0,dep)*.7; foam+=smoothstep(.70,.80,texture2D(uNoise,p*.019+uWind*uTime*.004).y*.6+fn*.45)*.35*k; c=mix(c,(uSunCol*sunh*.5+uHor*.6)*.9,clamp(foam,0.,1.)*(.55+.45*fn));

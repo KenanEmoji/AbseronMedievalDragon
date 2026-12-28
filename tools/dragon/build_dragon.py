@@ -153,7 +153,7 @@ def decimate(v,t,target):
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True)
     m=bpy.data.meshes.new('m'); m.from_pydata(v.tolist(),[],t.tolist()); o=bpy.data.objects.new('m',m); bpy.context.collection.objects.link(o)
-    d=o.modifiers.new('d','DECIMATE'); d.ratio=target/len(t); d.use_symmetry=True; d.symmetry_axis='X'
+    d=o.modifiers.new('d','DECIMATE'); d.ratio=target/len(t); d.use_symmetry=False
     tri=o.modifiers.new('t','TRIANGULATE'); e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
     vv=np.empty(len(e.vertices)*3); e.vertices.foreach_get('co',vv); tt=np.empty(len(e.polygons)*3,int); e.polygons.foreach_get('vertices',tt)
     return vv.reshape(-1,3),tt.reshape(-1,3)

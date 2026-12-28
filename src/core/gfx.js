@@ -22,9 +22,9 @@ export function patch(mat, fn, key) { mat.onBeforeCompile = (s, r) => { Object.a
 
 const lin = (hex, k = 1) => { const c = new THREE.Color(hex); return v3(c.r * k, c.g * k, c.b * k); };
 const TIMES = {
-  morning: { el: 17, az: 82, sun: lin(0xffc98f, 4.6), zen: lin(0x3a6ea8, .85), hor: lin(0xc9d3d6, .95), glow: lin(0xffb070, .8), env: 1.25, fog: .00024, exp: 1.0, night: 0, lit: lin(0xffe6c8, 1.35), sh: lin(0x7f93ad, .8) },
-  noon: { el: 55, az: 170, sun: lin(0xfff2dd, 5.2), zen: lin(0x2561b0, .95), hor: lin(0xa9cbe4, 1.0), glow: lin(0xfff0d0, .3), env: 1.2, fog: .00016, exp: .92, night: 0, lit: lin(0xffffff, 1.6), sh: lin(0x8fa8c4, 1.) },
-  evening: { el: 13, az: 248, sun: lin(0xffb878, 6.2), zen: lin(0x3a6aa6, .72), hor: lin(0xdcc6a4, .76), glow: lin(0xff9440, .95), env: 1.35, fog: .00026, exp: 1.06, night: .25, lit: lin(0xffc08a, 1.5), sh: lin(0x6d6c86, .62) },
+  morning: { el: 17, az: 82, sun: lin(0xffc98f, 4.6), zen: lin(0x3a6ea8, .85), hor: lin(0xc9d3d6, .95), glow: lin(0xffb070, .8), env: 1.25, fog: .00024, exp: 1.12, night: 0, lit: lin(0xffe6c8, 1.35), sh: lin(0x7f93ad, .8) },
+  noon: { el: 55, az: 170, sun: lin(0xfff2dd, 5.2), zen: lin(0x2561b0, .95), hor: lin(0xa9cbe4, 1.0), glow: lin(0xfff0d0, .3), env: 1.2, fog: .00016, exp: 1.02, night: 0, lit: lin(0xffffff, 1.6), sh: lin(0x8fa8c4, 1.) },
+  evening: { el: 13, az: 248, sun: lin(0xffb878, 6.2), zen: lin(0x3a6aa6, .72), hor: lin(0xdcc6a4, .76), glow: lin(0xff9440, .95), env: 1.35, fog: .00026, exp: 1.24, night: .25, lit: lin(0xffc08a, 1.5), sh: lin(0x6d6c86, .62) },
   night: { el: 38, az: 215, sun: lin(0x9fbfff, .62), zen: lin(0x0a1428, .5), hor: lin(0x1c2b42, .55), glow: lin(0x6f8fc0, .06), env: 1.5, fog: .00022, exp: 1.5, night: 1, lit: lin(0x8aa0c8, .16), sh: lin(0x18202f, .3) },
 };
 
