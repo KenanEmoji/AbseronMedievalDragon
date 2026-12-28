@@ -18,7 +18,7 @@ export class Sprites {
           vU=c*.5+.5; vU.y=1.-vU.y; if(fract(aC.w*7.)>.5) vU.x=1.-vU.x; vC=aC; vF=vec3(aB.y,aB.z,0.); vW=P; vS=s; vec4 v=viewMatrix*vec4(P,1.); vZ=-v.z; gl_Position=projectionMatrix*v; }`,
       fragmentShader: SKY_GLSL + /* glsl */`uniform sampler2D t0,t1,t2,tDepthFx; uniform vec2 uResFx,uNFx; uniform float uTime; varying vec2 vU; varying vec4 vC; flat varying vec3 vF; varying vec3 vW; varying float vZ,vS;
         vec3 at(sampler2D t,vec2 u,float f){ f=mod(f,64.); float a=floor(f); vec2 c0=vec2(mod(a,8.),floor(a/8.)); float b=mod(a+1.,64.); vec2 c1=vec2(mod(b,8.),floor(b/8.)); u=clamp(u,.004,.996); return mix(texture2D(t,(c0+u)/8.).rgb,texture2D(t,(c1+u)/8.).rgb,f-a); }
-        vec3 fire(float h){ h=max(h,0.); return vec3(1.,.13,.008)*h*1.15+vec3(1.,.31,.025)*h*h*1.9+vec3(1.,.62,.16)*h*h*h*1.7; }
+        vec3 fire(float h){ h=max(h,0.); return vec3(1.,.085,.004)*h*1.5+vec3(1.,.21,.012)*h*h*2.+vec3(1.,.42,.08)*h*h*h*1.9; }
         void main(){ float d=texture2D(tDepthFx,gl_FragCoord.xy/uResFx).x; float z=uNFx.x*uNFx.y/(uNFx.y-d*(uNFx.y-uNFx.x)); float soft=clamp((z-vZ)/max(vS*.45,.12),0.,1.)*clamp((vZ-.8)/max(vS*.5,.6),0.,1.); if(soft<=0.) discard; int ty=int(vF.x+.5);
           vec3 e=vec3(0.),t; float al=0.; vec3 col=vec3(0.);
           if(ty==3){ float r=length(vU-.5)*2.; float k=smoothstep(1.,0.,r); e=fire(vC.x*k); gl_FragColor=vec4(e*soft*vC.y,0.); return; }
