@@ -1,0 +1,9 @@
+<!doctype html><body style="margin:0"><script type="module">
+import * as T from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(1600,900); document.body.append(r.domElement); r.shadowMap.enabled=true;
+const s=new T.Scene(); s.background=new T.Color(0x8d97a0); s.add(new T.HemisphereLight(0xffffff,0x665544,1.4)); const l=new T.DirectionalLight(0xffffff,3); l.position.set(10,20,12); s.add(l);
+const g=await new GLTFLoader().loadAsync('/models/dragon.glb'); s.add(g.scene);
+g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const n=o.name;o.material=new T.MeshStandardMaterial({color:n.includes('wing')?0x9a5a4a:n.includes('horn')?0x333333:n.includes('mouth')?0xddccaa:n.includes('eye')?0xffaa00:0x8a8a86,side:T.DoubleSide,roughness:.6});}});
+const c=new T.PerspectiveCamera(35,16/9,.1,300);
+window.view=(p,t,f=35)=>{c.fov=f;c.updateProjectionMatrix();c.position.set(...p);c.lookAt(...t);r.render(s,c)}; window.ready=1;
+</script>

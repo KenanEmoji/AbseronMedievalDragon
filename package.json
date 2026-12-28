@@ -1,0 +1,21 @@
+{
+  "name": "abseron-medieval-dragon",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build && node tools/portable.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "bake": "node tools/bake-world.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "vite": "^8.4.6"
+  }
+}
