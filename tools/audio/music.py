@@ -167,7 +167,7 @@ class Mix:
         w = conv(s.send, ir)[:, :s.n + S(3)] * wetg; y = np.zeros((2, s.L if loop else s.n + S(3)))
         if loop: add(y, s.dry, 0, 1., True); add(y, w, 0, 1., True)
         else: add(y, s.dry, 0); add(y, w, 0)
-        y = shape(y, mul(HP(30, 2), PK(260, .9, -1.5), PK(3200, .8, 1.), LP(16500, 2)), loop)
+        y = shape(y, mul(HP(30, 2), PK(260, .9, -1.5), PK(3200, .8, 1.5), lambda f: 1 + .45 * (1 - LP(3800, 1)(f)), LP(16500, 2)), loop)
         m = shape((y[0] - y[1]) / 2, LP(130, 2), loop); y = y - np.stack([m, -m])
         # slow glue compression, about 2-3 dB on the loud parts
         md = S(.15); k = np.hanning(md); k /= k.sum(); p = (y ** 2).mean(0); p = np.maximum(oaconvolve(np.pad(p, md, 'wrap' if loop else 'edge'), k, 'same')[md:-md], 1e-12); lv = 10 * np.log10(p); th = np.percentile(lv, 60); y = y * db(-.28 * np.clip(lv - th, 0, 12))
@@ -221,7 +221,7 @@ def explore():
         if c in ('D', 'Dm'): k = [50, 57, 62, 64, 62, 57] if b % 2 else [50, 57, 62, 65, 64, 62]
         for j in range(6): ev.append((b * 6. + j, 1.6, k[j], '>' if j in (0, 3) else ''))
         if b % 4 == 3: ev.append((b * 6. + 4.5, .5, k[4] + (2 if k[4] % 12 in (0, 2, 5, 7) else 1), '')); ev.append((b * 6. + 5.5, .5, k[4], ''))
-    M.put('tar', strum(ev, e, n, r, 'tar', -.38, .62, dyn=fill(64, [(0, .7), (8, .75), (24, .9), (39, .9), (40, .6), (51, .9), (62, .9), (64, .7), (66, .7)])), -28, .3, HP(140, 1))
+    M.put('tar', strum(ev, e, n, r, 'tar', -.38, .62, dyn=fill(64, [(0, .7), (8, .75), (24, .9), (39, .9), (40, .6), (51, .9), (62, .9), (64, .7), (66, .7)])), -26, .3, HP(140, 1))
     ud = [(b * 6. + j, 2.6, midi(ROOT[c]) + 12 + o, '>') for b, c in enumerate(ch) for j, o in ((0, 0), (3, 7))]
     M.put('ud', strum(ud, e, n, r, 'ud', .3, .7), -29.5, .25)
     # voices of the tune

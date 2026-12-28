@@ -14,7 +14,7 @@ export const SHOTS = {
   ignite: { n: 3, gain: 0.6, ref: 40, roll: 1.1, pr: 4, vr: 0.1, gap: 0.09 },
   collapse_wood: { n: 3, gain: 0.8, ref: 55, roll: 1, pr: 6, vr: 0.1, gap: 0.12 },
   collapse_stone: { n: 3, gain: 0.95, ref: 75, roll: 0.95, pr: 7, vr: 0.1, gap: 0.12 },
-  scream: { n: 4, gain: 0.5, ref: 32, roll: 1.2, pr: 5, vr: 0.06, gap: 0.25, hrtf: true },
+  scream: { n: 4, gain: 0.44, ref: 32, roll: 1.2, pr: 5, vr: 0.06, gap: 0.25, hrtf: true },
   camel: { n: 2, gain: 0.4, ref: 16, roll: 1.3, pr: 2, vr: 0.08, gap: 0.3 },
   sheep: { n: 3, gain: 0.32, ref: 14, roll: 1.3, pr: 1, vr: 0.1, gap: 0.12 },
   bell: { n: 1, gain: 0.55, ref: 70, roll: 1, pr: 5, vr: 0.012, gap: 0.3 },

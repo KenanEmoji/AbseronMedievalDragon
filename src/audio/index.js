@@ -4,7 +4,7 @@ import { SHOTS, UI, LOOPS, MUSIC, PRE } from './bank.js';
 const VOICES = 26;          // one-shot voices; with 6 fires the total stays at 32 (ambience beds and music are extra)
 const HRTF_VOICES = 3;
 const FIRES = 6;
-const MUSIC_GAIN = 0.5;     // music files sit at -16 LUFS
+const MUSIC_GAIN = 0.85;     // music files sit at -16 LUFS
 const STEP = 1 / 30;        // how often continuous parameters are refreshed
 const SOUND_SPEED = 343;
 
@@ -44,8 +44,8 @@ export function createAudio() {
     // master -> limiter -> soft clip -> out
     master = ctx.createGain();
     const lim = ctx.createDynamicsCompressor();
-    lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 16; lim.attack.value = 0.003; lim.release.value = 0.16;
-    const trim = ctx.createGain(); trim.gain.value = 0.62;                   // takes back the compressor's automatic make-up gain
+    lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 16; lim.attack.value = 0.003; lim.release.value = 0.16;
+    const trim = ctx.createGain(); trim.gain.value = 0.8;                   // takes back the compressor's automatic make-up gain
     const clip = ctx.createWaveShaper(), N = 2049, c = new Float32Array(N);
     for (let i = 0; i < N; i++) { const x = (i / (N - 1)) * 2 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.75 ? a : 0.75 + 0.22 * Math.tanh((a - 0.75) / 0.22)); }
     clip.curve = c;
@@ -82,8 +82,21 @@ export function createAudio() {
   }
 
   // ---------------------------------------------------------------- loading
+  // The codec leaves tiny differences between the two ends of a loop: blend the last 50 ms into the audio that precedes the loop start.
+  function sealLoop(b, L) {
+    const sr = b.sampleRate, a = Math.round(PRE * sr), e = Math.round((PRE + L) * sr), n = Math.round(0.05 * sr);
+    if (e > b.length || n > a) return;
+    for (let c = 0; c < b.numberOfChannels; c++) {
+      const x = b.getChannelData(c);
+      for (let k = 0; k <= n; k++) { const u = k / n; x[e - n + k] += (x[a - n + k] - x[e - n + k]) * u; }
+    }
+  }
   const load1 = async (name) => {
-    try { const b = await ctx.decodeAudioData(await loadAsset(`audio/${name}.ogg`)); buf.set(name, b); }
+    try {
+      const b = await ctx.decodeAudioData(await loadAsset(`audio/${name}.ogg`)), L = LOOPS[name] ?? MUSIC[name.slice(6)];
+      if (L) sealLoop(b, L);
+      buf.set(name, b);
+    }
     catch (e) { console.warn('[audio] missing', name, e && e.message); }
   };
   async function load(onProgress) {
@@ -266,8 +279,8 @@ export function createAudio() {
     const night = sat(s.night), low = 1 / (1 + altS / 90);
     const b = beds;
     // rushing air: deep buffeting first, then the broad rush, then hiss and faint whistles at full speed
-    b.wind_low.g.to(0.05 + 0.10 * wind + 0.62 * Math.pow(v, 1.4) + 0.14 * boost * v, t, 0.18);
-    b.wind_mid.g.to(0.06 + 0.16 * wind + 0.10 * high * (1 - gr) + 0.55 * Math.pow(v, 1.6), t, 0.18);
+    b.wind_low.g.to(0.06 + 0.12 * wind + 0.68 * Math.pow(v, 1.2) + 0.14 * boost * v, t, 0.18);
+    b.wind_mid.g.to(0.08 + 0.18 * wind + 0.12 * high * (1 - gr) + 0.6 * Math.pow(v, 1.3), t, 0.18);
     b.wind_high.g.to(0.40 * Math.pow(v, 2.6) + 0.12 * boost * v, t, 0.2);
     if (b.wind_low.r) b.wind_low.r.to(0.82 + 0.38 * v, t, 0.25);
     if (b.wind_mid.r) b.wind_mid.r.to(0.78 + 0.45 * v + 0.08 * boost, t, 0.25);
