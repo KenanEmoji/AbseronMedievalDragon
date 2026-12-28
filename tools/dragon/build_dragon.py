@@ -179,20 +179,16 @@ for m in (1,-1):
     CH.append(('leg',[q(L['hip']),q(L['knee']),q(L['ank']),q(L['ball']),q((1.6,-4.1,-.4))],[.8,.36,.24,.24,.2],26))
     CH.append(('arm',[q(W['sh']),q((2.8,1.25,1.15)),q(W['el']),q(W['wr'])],[.6,.42,.3,.22],24))
 def project(pts,ch):
-    best=np.full(len(pts),1e9); S=np.zeros(len(pts)); U=np.zeros(len(pts)); R=np.zeros(len(pts))
-    _,c,r,n=ch; acc=0
+    # soft blend over the segments, unclamped along each axis, so scales never smear at the joints
+    _,c,r,n=ch; acc=0; SC=[];SS=[];AX=[];AY=[]
     for i in range(len(c)-1):
-        d=c[i+1]-c[i]; l=np.linalg.norm(d); dn=d/l; t=((pts-c[i])@dn)/l; tc=np.clip(t,0,1) if 0<i<len(c)-2 else (np.minimum(t,1) if i==0 else np.maximum(t,0))
-        if i==0: tc=np.clip(t,-.2,1)
-        if i==len(c)-2: tc=np.clip(t,0,1.2)
-        off=pts-(c[i]+np.outer(tc*l,dn)); dist=np.linalg.norm(off,axis=1); rad=r[i]+(r[i+1]-r[i])*np.clip(tc,0,1)
-        ds=l/((r[i]+r[i+1])/2)*n/(2*np.pi); score=dist/ np.maximum(rad,.05)
-        up=np.array([0,1.,0]); 
-        if abs(dn[1])>.8: up=np.array([0,0,1.])
-        sx=np.cross(up,dn); sx/=np.linalg.norm(sx); sy=np.cross(dn,sx)
-        ang=np.arctan2(off@sx,off@sy)
-        k=score<best; best[k]=score[k]; S[k]=acc+tc[k]*ds; U[k]=ang[k]/(2*np.pi)*n; R[k]=rad[k]; acc+=ds
-    return best,U,S,R
+        d=c[i+1]-c[i]; l=np.linalg.norm(d); dn=d/l; t=((pts-c[i])@dn)/l; tc=np.clip(t,-.2 if i==0 else 0,1.2 if i==len(c)-2 else 1); tu=np.clip(t,-1.2,2.2)
+        off=pts-(c[i]+np.outer(tc*l,dn)); perp=pts-(c[i]+np.outer(t*l,dn)); dist=np.linalg.norm(off,axis=1); rad=r[i]+(r[i+1]-r[i])*np.clip(tc,0,1)
+        ds=l/((r[i]+r[i+1])/2)*n/(2*np.pi); up=np.array([0,1.,0]) if abs(dn[1])<=.8 else np.array([0,0,1.])
+        sx=np.cross(up,dn); sx/=np.linalg.norm(sx); sy=np.cross(dn,sx); k=np.linalg.norm(perp,axis=1)+1e-6
+        SC.append(dist/np.maximum(rad,.05)); SS.append(acc+tu*ds); AX.append(perp@sx/k); AY.append(perp@sy/k); acc+=ds
+    SC,SS,AX,AY=map(np.array,(SC,SS,AX,AY)); m=SC.min(0); w=np.exp(-(SC-m)*9); w/=w.sum(0)
+    return m,np.arctan2((w*AX).sum(0),(w*AY).sum(0))/(2*np.pi)*n,(w*SS).sum(0),m
 def uvsplit(v,t,only=None):
     pr=[project(v,c) for c in CH]; sc=np.stack([p[0] for p in pr]); 
     if only is not None: owner=np.zeros(len(v),int)

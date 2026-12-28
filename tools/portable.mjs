@@ -1,0 +1,7 @@
+// Packs dist/ into one HTML file that opens with a double click, no server or internet needed.
+import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from 'node:fs'; import { join, relative } from 'node:path';
+const root = 'dist', pub = 'public', files = {}; const walk = d => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else files[relative(pub, p).replaceAll('\\', '/')] = readFileSync(p).toString('base64'); } }; walk(pub);
+let html = readFileSync(join(root, 'index.html'), 'utf8'); const css = [], js = [];
+html = html.replace(/<link[^>]+rel="stylesheet"[^>]*href="\.\/([^"]+)"[^>]*>/g, (_, f) => { css.push(readFileSync(join(root, f), 'utf8')); return ''; }).replace(/<script type="module"[^>]*src="\.\/([^"]+)"[^>]*><\/script>/g, (_, f) => { js.push(readFileSync(join(root, f), 'utf8')); return ''; }).replace(/<link[^>]+modulepreload[^>]*>/g, '');
+const esc = s => s.replaceAll('</script', '<\\/script'); html = html.replace('</head>', () => `<style>${css.join('\n')}</style></head>`).replace('</body>', () => `<script>window.__ASSETS__=${JSON.stringify(files)}</script>\n<script type="module">${esc(js.join('\n'))}</script></body>`);
+mkdirSync('release', { recursive: true }); writeFileSync('release/Oder-Abseron.html', html); console.log('release/Oder-Abseron.html', (html.length / 1048576).toFixed(1), 'MB', Object.keys(files).length, 'files');

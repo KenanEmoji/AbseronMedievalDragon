@@ -15,13 +15,13 @@ def worley(n,jit=1,ax=1,seed=0):
 def blur(a,s): return gaussian_filter(a,s,mode='wrap')
 def col(*stops):  # value 0..1 -> sRGB 0..255 gradient
     ks=[s[0] for s in stops]; cs=np.array([[int(s[1][i:i+2],16) for i in(0,2,4)] for s in stops],float); return lambda v: np.stack([np.interp(v,ks,cs[:,c]) for c in range(3)],-1)
-def out(name,rgb,h,rough,depth=3.,alpha=None,ao=.5,size=None,q=78):
+def out(name,rgb,h,rough,depth=3.,alpha=None,ao=.5,size=None,q=72):
     gx=(np.roll(h,-1,1)-np.roll(h,1,1))*N/1024*depth*8; gy=(np.roll(h,-1,0)-np.roll(h,1,0))*N/1024*depth*8
     l=np.sqrt(gx*gx+gy*gy+1); occ=np.clip(1+ao*3*(h-blur(h,10)),.35,1.12)*np.clip(1+ao*3*(h-blur(h,3)),.55,1.1)
     rgb=np.clip(rgb*occ[...,None],0,255); a=np.clip(alpha if alpha is not None else h,0,1)*255
     im=np.dstack([rgb[...,::-1],a]).astype(np.uint8); nm=np.dstack([np.clip(rough,0,1)*255,(gy/l*.5+.5)*255,(-gx/l*.5+.5)*255]).astype(np.uint8)
     if size: im=cv2.resize(im,(size,size),interpolation=cv2.INTER_AREA); nm=cv2.resize(nm,(size,size),interpolation=cv2.INTER_AREA)
-    cv2.imwrite(f'{D}/{name}.webp',im,[cv2.IMWRITE_WEBP_QUALITY,q]); cv2.imwrite(f'{D}/{name}_n.webp',nm,[cv2.IMWRITE_WEBP_QUALITY,72]); 
+    cv2.imwrite(f'{D}/{name}.webp',im,[cv2.IMWRITE_WEBP_QUALITY,q]); cv2.imwrite(f'{D}/{name}_n.webp',nm,[cv2.IMWRITE_WEBP_QUALITY,64]); 
     prev.append((name,cv2.resize(im[...,:3],(256,256),interpolation=cv2.INTER_AREA)))
 prev=[]
 def blocks(rows,cols,gap,seed,jit=.25,edge=None):

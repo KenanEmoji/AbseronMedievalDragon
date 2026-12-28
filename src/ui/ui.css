@@ -1,7 +1,7 @@
 /* Look: hewn limestone. Letters are solid blocks opened by pointed chisel cuts; the same cut marks
    the selected line, the sliders and the gauges. One accent (ember), used only for fire. */
 .odr{
-  --u:max(.7px,min(calc(100vw/1920),calc(100vh/1080)));
+  --u:max(.5px,min(calc(100vw/1920),calc(100vh/1080)));
   --stone:#ebe7dc; --stone-2:rgba(235,231,220,.8); --stone-3:rgba(235,231,220,.26);
   --soot:#131211; --ember:#ff7433; --blood:#ea4a3a;
   --x:calc(var(--u)*150);

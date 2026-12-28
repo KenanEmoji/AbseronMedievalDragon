@@ -42,7 +42,7 @@ export class Props {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform mediump sampler2DArray uAlb,uNrm; flat varying int vId; flat varying vec4 vL; flat varying float vFire,vTint; varying vec3 vLoc; varying vec2 vMUv; varying float vSh;\n${BURN_GLSL}`)
         .replace('#include <map_fragment>', /* glsl */`${DISSOLVE}
           vec2 mu=vec2(vMUv.x,-vMUv.y); vec4 tx=texture(uAlb,vec3(mu,float(lay))); vec4 tn=texture(uNrm,vec3(mu,float(lay))); bool leafy=lay>=11&&lay<=14; if(leafy){ float a=tx.a; a=(a-.42)/max(fwidth(a),.0001)+.5; if(a<.5) discard; }
-          diffuseColor.rgb*=tx.rgb; if(!leafy) diffuseColor.rgb*=.86+.28*texture2D(uNoise,(vLoc.xz+vLoc.yy)*.045+vTint).x; else diffuseColor.rgb*=.8+.45*fract(vTint*7.3)+vec3(.16,.06,-.02)*(fract(vTint*3.1)-.5);
+          diffuseColor.rgb*=tx.rgb; if(lay==14) diffuseColor.rgb*=1.55; if(!leafy) diffuseColor.rgb*=.86+.28*texture2D(uNoise,(vLoc.xz+vLoc.yy)*.045+vTint).x; else diffuseColor.rgb*=.8+.45*fract(vTint*7.3)+vec3(.16,.06,-.02)*(fract(vTint*3.1)-.5);
           vec3 glow=vec3(0.); float soot=0.; if(vFire>.5&&gAge>0.){ float edge=exp(-gAge*1.15); float fl=texture2D(uNoise,vLoc.xy*.6+vLoc.z*.4+vec2(0.,-uTime*.22)).w; if(flam>.5){ soot=smoothstep(0.,1.6,gAge); float crack=smoothstep(.53,.62,texture2D(uNoise,(vLoc.xy+vLoc.zz)*.9).z); glow=vec3(1.,.17,.015)*(edge*2.4+crack*(.4+fl)*1.5*exp(-max(gAge-4.,0.)*.16)); }
             else { float up=smoothstep(26.,0.,gAge)*.0; soot=smoothstep(0.,3.,gAge)*(.55+.4*gN)*clamp(1.15-(gAge>200.?.0:.0),0.,1.); glow=vec3(1.,.17,.015)*edge*1.9*gN; } }
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.016,.015)*(1.+2.*gN),clamp(soot*(flam>.5?.96:.86),0.,1.));`)
