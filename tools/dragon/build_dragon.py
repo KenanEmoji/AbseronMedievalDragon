@@ -47,7 +47,7 @@ def path(pts, g=0, k=.3, sx=1, sy=1):
 path([((0,-.12,-3.3),.78),((0,-.12,-2.2),.98),((0,-.08,-.9),1.05),((0,-.08,.5),1.32),((0,.05,1.7),1.36),((0,.42,2.7),1.04)], 0, .45, .92, 1.08)
 cone((0,-.75,.2),.5,(0,-.55,2.2),.5, .8, 1.1, 0, .6)            # keel
 for x in (.62,): 
-    cone((x,-.42,1.95),.62,(x*1.15,-.45,.1),.42,1,1,0,.35)       # pectoral
+    cone((x*.85,-.42,1.6),.6,(x,-.42,-.2),.42,1,1,0,.7)       # pectoral
     cone((x*1.05,.62,1.7),.55,(x*.8,.55,-.4),.32,1,1,0,.35)      # back muscle (lat)
     cone((x*.7,.5,-1.2),.35,(x*.7,.35,-2.8),.35,1,1,0,.35)       # lumbar
 for i in range(6):                                              # ribs
@@ -83,9 +83,9 @@ hc((0,2.66,9.5),.42,(0,2.52,10.5),.27,.2,1.05,.78)
 hc((0,2.52,10.45),.265,(0,2.40,11.2),.17,.1,1.12,.66)
 hc((0,2.40,11.15),.17,(0,2.33,11.46),.1,.08,1.15,.8); hc((0,2.55,11.2),.05,(0,2.4,11.52),.035,.08)
 hc((.14,2.55,11.0),.07,(.12,2.47,11.34),.055,.06); hc((.22,2.62,10.2),.05,(.17,2.55,11.0),.045,.08)               # nostril rim
-hc((.3,2.98,9.2),.12,(.385,2.86,9.88),.09,.05); hc((.4,2.62,9.75),.05,(.33,2.6,10.12),.04,.06)               # brow
-hc((.385,2.86,9.88),.088,(.2,2.7,10.42),.05,.06)
-hc((0,2.86,10.0),.07,(0,2.62,11.0),.05,.14)                    # nasal ridge
+hc((.3,3.02,9.15),.13,(.40,2.885,9.92),.105,.05); hc((.4,2.62,9.75),.05,(.33,2.6,10.12),.04,.06)               # brow
+hc((.40,2.885,9.92),.1,(.22,2.70,10.45),.06,.06)
+hc((0,2.95,9.75),.13,(0,2.64,10.9),.07,.2); hc((0,3.0,9.2),.2,(0,2.95,9.75),.14,.2)                    # nasal ridge
 hc((.42,2.5,9.15),.2,(.36,2.42,9.9),.1,.07); hc((.44,2.62,9.0),.12,(.46,2.5,9.55),.05,.05)                     # cheek
 hc((.28,2.36,9.8),.09,(.16,2.28,11.2),.055,.09)                # lip line
 # jaw is its own mesh, group 6
@@ -240,7 +240,7 @@ for (v,t,jaw) in((v1,t1,0),(v2,t2,0),(v3,t3,1)):
     vv=v[iv];nn=n[iv]
     # colour: r = AO, g = belly mask, b = mouth interior, a = head/fine scale mask
     belly=np.where(ch==0,np.clip((-nn[:,1]-.15)*1.6,0,1),0.)
-    inner=np.zeros(len(vv)); hz=vv[:,2]>9.3
+    inner=np.zeros(len(vv)); hz=(vv[:,2]>9.3)*np.clip((11.22-vv[:,2])*8,0,1)
     if jaw: inner=np.clip((nn[:,1]-.35)*3,0,1)*(np.abs(vv[:,0])<.3-.1*(vv[:,2]-9.7)/1.6)*hz
     else: inner=((np.abs(vv[:,0])<.3-.1*(vv[:,2]-9.7)/1.6)&(vv[:,1]<2.37)&(vv[:,1]>2.05)&hz)*np.clip((-nn[:,1]+.1)*3,0,1)
     fine=np.clip((vv[:,2]-8.2)/1.0,0,1)
@@ -325,7 +325,7 @@ def ball(c,r,bn,part):
     for i in range(10):
         for k in range(16): a=i*17+k; t+=[(a,a+1,a+17),(a+1,a+18,a+17)]
     rigid(part,(np.array(c)+n*r,n,np.stack([u,vv],-1).reshape(-1,2),np.array(t)),bn,(1,0,0,0))
-for m in(1,-1): ball((.3*m,2.725,9.94),.082,'head','eye')
+for m in(1,-1): ball((.315*m,2.715,9.95),.07,'head','eye')
 rigid('mouth',tube(bez((0,2.1,9.5),(0,2.18,10.0),(0,2.2,10.5),(0,2.17,10.95),9),.1*np.array([1,1,1,.95,.9,.8,.65,.45,.05]),10,1.5),'jaw',(1,1,0,0))
 
 # ---------------------------------------------------------------- wing membrane
@@ -408,7 +408,7 @@ for part,lst in parts.items():
     o=0;cat=[[] for _ in range(7)]
     for v,n,uv,t,j,w,c in lst:
         cat[0].append(v);cat[1].append(n);cat[2].append(uv);cat[3].append(np.asarray(t)+o);cat[4].append(j);cat[5].append(w);cat[6].append(c);o+=len(v)
-    v,n,uv,t,j,w,c=[np.concatenate(x) for x in cat]; tot+=len(t); print(part,len(v),len(t)); assert len(v)<2**32 and np.isfinite(v).all() and np.isfinite(n).all()
+    v,n,uv,t,j,w,c=[np.concatenate(x) for x in cat]; fl=((np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]])*n[t].mean(1)).sum(1)<0); print(part,'flipped',fl.mean()); t[fl]=t[fl][:,::-1]; tot+=len(t); print(part,len(v),len(t)); assert len(v)<2**32 and np.isfinite(v).all() and np.isfinite(n).all()
     a=dict(POSITION=push(v.astype('<f4'),5126,'VEC3',34962,True),NORMAL=push(n.astype('<f4'),5126,'VEC3',34962),TEXCOORD_0=push(uv.astype('<f4'),5126,'VEC2',34962),
       JOINTS_0=push(j.astype('<u2'),5123,'VEC4',34962),WEIGHTS_0=push(w.astype('<f4'),5126,'VEC4',34962),COLOR_0=push(c.astype('<f4'),5126,'VEC4',34962))
     ix=push(t.reshape(-1).astype('<u4'),5125,'SCALAR',34963); mats.append(dict(name=part,doubleSided=part=='wing')); meshes.append(dict(name=part,primitives=[dict(attributes=a,indices=ix,material=len(mats)-1)]))
