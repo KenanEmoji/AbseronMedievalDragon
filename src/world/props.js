@@ -5,7 +5,9 @@ import { loadImage } from '../core/assets.js';
 import { G, patch } from '../core/gfx.js';
 import { buildPrefab, LAYERS } from './kit.js';
 
-export async function textureArray(r, names, suffix, srgb, size, onStep) {
+const cache = new Map();
+export function textureArray(r, names, suffix, srgb, size, onStep) { const k = names.join() + suffix; if (!cache.has(k)) cache.set(k, makeArray(r, names, suffix, srgb, size, onStep)); return cache.get(k); }
+async function makeArray(r, names, suffix, srgb, size, onStep) {
   const t = new THREE.DataArrayTexture(null, size, size, names.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy()); t.source.dataReady = false; t.needsUpdate = true; r.initTexture(t);
   const gl = r.getContext(), h = r.properties.get(t).__webglTexture; for (let i = 0; i < names.length; i++) { const b = await loadImage(`tex/${names[i]}${suffix}.webp`); r.state.activeTexture(gl.TEXTURE0); r.state.bindTexture(gl.TEXTURE_2D_ARRAY, h); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, size, size, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); onStep && onStep(); } r.state.bindTexture(gl.TEXTURE_2D_ARRAY, h); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); return t;
 }

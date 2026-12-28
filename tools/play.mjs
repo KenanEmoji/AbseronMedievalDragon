@@ -1,0 +1,10 @@
+// node tools/play.mjs <out-prefix> <url-query> '[[js, seconds?], ...]'  runs the real game headless, stepping its clock by hand
+import { chromium } from 'playwright-core'; import { createServer } from 'vite';
+const [out, query, steps, size] = process.argv.slice(2); const [w, h] = (size || '1280x720').split('x').map(Number);
+const s = await createServer({ server: { port: 5300 + Math.floor(Math.random() * 500), host: '127.0.0.1' }, logLevel: 'error', cacheDir: '/tmp/vite-play' }); await s.listen();
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('console', m => !/GPU stall|404/.test(m.text()) && m.type() !== 'debug' && console.log(m.text().slice(0, 1500))); p.on('pageerror', e => console.log('ERR', e.message, e.stack?.slice(0, 600)));
+await p.addInitScript(q => { try { localStorage.setItem('oder', JSON.stringify({ quality: q })); } catch { } }, process.env.Q || 'medium'); await p.goto(`http://127.0.0.1:${s.config.server.port}/?dev&${query}`); await p.waitForFunction(() => window.ready, null, { timeout: 240000 });
+await p.evaluate(() => { window.K = (...k) => { input.on = true; input.k = new Set(k); }; window.run = (sec, draw = true) => { const r = gfx.render; gfx.render = () => { }; const n = Math.round(sec * 30); for (let i = 0; i < n; i++) { if (i === n - 1) gfx.render = r; tick(1 / 30); } if (ui.state === 'game') { for (let i = 0; i < 16; i++) hudUpdate(.016); } }; });
+let i = 0; for (const [js, shot = 1] of JSON.parse(steps)) { const r = await p.evaluate(j => { const v = (0, eval)(j); return v === undefined || typeof v === 'object' ? null : String(v); }, js); if (r) console.log('>', r); if (shot) { await p.waitForTimeout(shot > 1 ? shot : 700); await p.screenshot({ path: `${out}${i++}.png` }); } }
+await b.close(); await s.close(); process.exit(0);

@@ -155,7 +155,7 @@ const DEF = {
   leaf0: b => tree(b, { trunk: 2.6, crown: 5, layer: 'leaf', cards: 64, h: 8, rad: 3.3, size: 2.7 }), leaf1: b => tree(b, { trunk: 2, crown: 3.8, layer: 'leaf', cards: 48, h: 6, rad: 2.6, size: 2.3, col: [255, 238, 190] }),
   bush0: b => tree(b, { trunk: .25, crown: 1.6, layer: 'leaf', cards: 16, h: 1.4, rad: 1, size: 1.3, col: [225, 225, 190], branches: 0 }), bush1: b => tree(b, { trunk: .15, crown: 1.2, layer: 'olive', cards: 12, h: 1, rad: .9, size: 1.2, branches: 0 }),
   vine: b => { for (const x of [-2.4, 2.4]) b.box(x, .7, 0, .1, 1.5, .1, 'beam', { free: 1 }); for (let i = 0; i < 6; i++) b.card(-2.5 + i, .9, b.rnd(-.1, .1), 1.5, 1.3, b.rnd(-.4, .4), 0, 'leaf', { fall: NEVER, special: 2, n: [0, .7, .7] }); b.emit.push([-1.5, 1, 0, 1], [1.5, 1, 0, 1]); },
-  wheat: b => { for (let i = 0; i < (b.q ? 6 : 16); i++) b.card(b.rnd(-2.6, 2.6), .52, b.rnd(-2.6, 2.6), b.q ? 3.2 : 1.9, 1.15, b.r() * 6.3, 0, 'grass', { fall: NEVER, special: 2, n: [0, 1, .2], color: [255, 225, 150] }); b.emit.push([-1.3, .6, -1.2, 1.3], [1.3, .6, 1.2, 1.3]); },
+  wheat: b => { for (let i = 0; i < (b.q ? 6 : 16); i++) b.card(b.rnd(-2.6, 2.6), .52, b.rnd(-2.6, 2.6), b.q ? 3.2 : 1.9, 1.15, b.r() * 6.3, 0, 'grass', { fall: NEVER, special: 2, n: [0, 1, .2], color: [255, 238, 190], ao: 1 }); b.emit.push([-1.3, .6, -1.2, 1.3], [1.3, .6, 1.2, 1.3]); },
   rock0: b => rock(b, 2.2, 1.8, 3), rock1: b => rock(b, 4.5, 4.2, 8), rock2: b => rock(b, 9, 8, 15),
 };
 function barrel(b) { b.cyl(0, 0, 0, .3, .37, .45, 10, 'planks', { solid: 1, fall: 7 }); b.cyl(0, .45, 0, .37, .3, .45, 10, 'planks', { solid: 1, cap: 1, fall: 7 }); if (!b.q) for (const y of [.2, .66]) b.cyl(0, y, 0, .365, .37, .06, 10, 'iron', { solid: 1 }); }

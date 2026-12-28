@@ -242,7 +242,7 @@ for (v,t,jaw) in((v1,t1,0),(v2,t2,0),(v3,t3,1)):
     belly=np.where(ch==0,np.clip((-nn[:,1]-.15)*1.6,0,1),0.)
     inner=np.zeros(len(vv)); hz=(vv[:,2]>9.3)*np.clip((11.22-vv[:,2])*8,0,1)
     if jaw: inner=np.clip((nn[:,1]-.35)*3,0,1)*(np.abs(vv[:,0])<.3-.1*(vv[:,2]-9.7)/1.6)*hz
-    else: inner=((np.abs(vv[:,0])<.3-.1*(vv[:,2]-9.7)/1.6)&(vv[:,1]<2.37)&(vv[:,1]>2.05)&hz)*np.clip((-nn[:,1]+.1)*3,0,1)
+    else: inner=((np.abs(vv[:,0])<.3-.1*(vv[:,2]-9.7)/1.6)&(vv[:,1]<2.37)&(vv[:,1]>2.05))*hz*np.clip((-nn[:,1]+.1)*3,0,1)
     fine=np.clip((vv[:,2]-8.2)/1.0,0,1)
     add('skin',vv,nn,uv,nt,j[iv],w[iv],np.stack([a[iv],belly,inner,fine],1))
 

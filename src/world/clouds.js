@@ -1,0 +1,4 @@
+// Clouds you can fly through: clusters of soft sprites that drift with the wind.
+import { SMOKE } from '../fire/particles.js'; import { rng } from './rng.js';
+export class Clouds { constructor(gfx, half) { const r = rng(31); this.c = []; this.H = half * 1.25; for (let i = 0; i < 46; i++) { const x = (r() - .5) * 2 * this.H, z = (r() - .5) * 2 * this.H, y = 400 + r() * 150, w = 70 + r() * 130; for (let k = 0; k < 7; k++) this.c.push([x + (r() - .5) * w * 2.2, y + (r() - .35) * w * .32, z + (r() - .5) * w * 1.5, w * (.5 + .5 * r()), r()]); } }
+  update(S, cam, t) { const W = this.H * 2; for (const c of this.c) { let x = c[0] + t * 3.4 - cam.x; x = ((x + this.H) % W + W) % W - this.H; const z = c[2] - cam.z; const d = Math.hypot(x, z, c[1] - cam.y); if (d > 3600) continue; S.add(cam.x + x, c[1], c[2], c[3], c[4] * 6.283, 4, 9 + c[4] * 5, 1, 0, .62 * Math.min(1, (3600 - d) / 900) * Math.min(1, d / 60 + .25), 1.25, c[4]); } } }
