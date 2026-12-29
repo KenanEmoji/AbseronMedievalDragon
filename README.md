@@ -22,7 +22,8 @@ Orta əsr Abşeronunda keçən, brauzerdə işləyən 3D əjdaha oyunu. Yalnız 
 | Siçan | baxış və istiqamət (düymə basmaq lazım deyil) |
 | W / S | sürətlən / yavaşla, havada dayan |
 | A / D | dön |
-| Space / C | yüksəl / en |
+| Space / C | havalan, yüksəl / en |
+| Space × 2 | güclü qanad zərbəsi (yerdə və havada) |
 | Shift | sürətli uçuş (dözüm sərf edir) |
 | Sol klik | alov püskür |
 | Sağ klik | saxla və burax: alov topu |

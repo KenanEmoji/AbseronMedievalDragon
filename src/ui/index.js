@@ -10,6 +10,7 @@ const DEFAULTS = { quality: 'high', master: .8, music: .7, sfx: .9, sensitivity:
 const TIPS = [
   'Sağ düyməni nə qədər çox saxlasan, od kürəsi bir o qədər güclü olar.',
   'C ilə şığı, Space ilə yenidən yüksəl.',
+  'Space düyməsinə iki dəfə bas: əjdaha qanadlarını qaldırıb bir zərbə ilə irəli atılır.',
   'Shift sürəti artırır, amma dözümü tükədir.',
   'S düyməsini saxla: əjdaha yavaşıyıb havada asılı qalar.',
   'M ilə xəritəni aç, istədiyin yeri seç və ora uç.',
@@ -38,7 +39,8 @@ const KEYS = [
   ['', '[W]', 'Sürətlənmək'],
   ['', '[S]', 'Yavaşımaq, havada qalmaq'],
   ['', '[A][D]', 'Sola və sağa yatmaq'],
-  ['', '[Space]', 'Yüksəlmək'],
+  ['', '[Space]', 'Havalanmaq, yüksəlmək'],
+  ['', '[Space] ×2', 'Güclü qanad zərbəsi'],
   ['', '[C]', 'Şığımaq'],
   ['', '[Shift]', 'Tam sürət'],
   ['', '[E]', 'Yerə enmək, havaya qalxmaq'],

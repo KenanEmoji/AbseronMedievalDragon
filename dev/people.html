@@ -1,0 +1,8 @@
+<!doctype html><body style="margin:0"><script type="module">
+import * as T from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(1600,900); document.body.append(r.domElement); r.toneMapping=T.ACESFilmicToneMapping;
+const s=new T.Scene(); s.background=new T.Color(0x9aa3aa); s.add(new T.HemisphereLight(0xdfe8ff,0x665544,1.6)); const l=new T.DirectionalLight(0xffe2c0,3.4); l.position.set(3,5,6); s.add(l);
+const g=await new GLTFLoader().loadAsync('/models/people.glb'); let i=0; const t1=new T.Color(0x7a4a34),t2=new T.Color(0x4f5a4a);
+g.scene.traverse(o=>{if(!o.isMesh)return; const c=o.geometry.attributes.color; for(let k=0;k<c.count;k++){const R=c.getX(k),G=c.getY(k),B=c.getZ(k),a=c.getW(k); let q=[R,G,B]; if(R>.97&&B>.97) q=G>.5?[t1.r,t1.g,t1.b]:[t2.r,t2.g,t2.b]; c.setXYZW(k,q[0]*a,q[1]*a,q[2]*a,1)} o.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.75,side:T.DoubleSide}); if(!o.name.startsWith('rider')){o.position.x=(i++)*.8-3.6;} else {o.position.x+=5;}});
+s.add(g.scene); const c=new T.PerspectiveCamera(35,16/9,.05,100); window.view=(p,t,f=35)=>{c.fov=f;c.updateProjectionMatrix();c.position.set(...p);c.lookAt(...t);r.render(s,c)}; window.ready=1;
+</script>

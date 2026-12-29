@@ -189,6 +189,7 @@ def project(pts,ch):
         SC.append(dist/np.maximum(rad,.05)); SS.append(acc+tu*ds); AX.append(perp@sx/k); AY.append(perp@sy/k); acc+=ds
     SC,SS,AX,AY=map(np.array,(SC,SS,AX,AY)); m=SC.min(0); w=np.exp(-(SC-m)*9); w/=w.sum(0)
     return m,np.arctan2((w*AX).sum(0),(w*AY).sum(0))/(2*np.pi)*n,(w*SS).sum(0),m
+EDGE=[]
 def uvsplit(v,t,only=None):
     pr=[project(v,c) for c in CH]; sc=np.stack([p[0] for p in pr]); 
     if only is not None: owner=np.zeros(len(v),int)
@@ -204,6 +205,9 @@ def uvsplit(v,t,only=None):
             if k not in key: key[k]=len(nv); nv.append(i); uv.append((u+w*n,pr[o][2][i])); ch.append(o)
             row.append(key[k])
         nt.append(row)
+    # how close a vertex is to another limb's scale direction: the shader blends the seam there
+    if only is None: q=np.sort(sc,0); EDGE.append(np.clip(1-(q[1]-q[0])/.55,0,1)[np.array(nv)])
+    else: EDGE.append(np.zeros(len(nv)))
     return np.array(nv),np.array(uv),np.array(nt),np.array(ch)
 
 # ---------------------------------------------------------------- skin weights: distance to bone segments, limb aware
@@ -226,7 +230,7 @@ def weights(v):
     ix=np.argsort(-w,axis=1)[:,:4]; ww=np.take_along_axis(w,ix,1); ww/=ww.sum(1,keepdims=True)
     return np.array([s[0] for s in SEG])[ix],ww
 
-parts={'skin':[], 'horn':[], 'mouth':[], 'eye':[], 'wing':[]}
+parts={'skin':[], 'horn':[], 'mouth':[], 'eye':[], 'wing':[], 'saddle':[]}
 def add(part,v,n,uv,t,j,w,c): parts[part].append((v,n,uv,t,j,w,c))
 for (v,t,jaw) in((v1,t1,0),(v2,t2,0),(v3,t3,1)):
     n=grads(v,P,bool(jaw)); a=ao(v,n,P) if not jaw else np.ones(len(v))*.85
@@ -308,7 +312,7 @@ def surf(z):
     return 0
 for z in np.arange(8.35,3.1,-.42):
     i=int(np.argmin([abs(z-(NECK[k][2]+.45)) for k in range(7)])); dorsal(z,surf(z),.34+.3*np.sin((8.6-z)/5.5*np.pi)+.06*rng.random(),f'neck{i}')
-for z in (.55,.05,-.5,-1.05,-1.6,-2.15,-2.7): dorsal(z,surf(z),.5+.08*rng.random(),'root' if z>-1.2 else 'hips')
+for z in (-.02,-.5,-1.05,-1.6,-2.15,-2.7): dorsal(z,surf(z),.5+.08*rng.random(),'root' if z>-1.2 else 'hips')
 for z in np.arange(-3.25,-15.9,-.46):
     i=int(np.argmin([abs(z-(TAIL[k][2]-.65)) for k in range(10)])); dorsal(z,surf(z),.56*(1-(-z-3)/14.5)+.12,f'tail{i}')
 for m in(1,-1):   # tail blade
@@ -323,6 +327,33 @@ def ball(c,r,bn,part):
     rigid(part,(np.array(c)+n*r,n,np.stack([u,vv],-1).reshape(-1,2),np.array(t)),bn,(1,0,0,0))
 for m in(1,-1): ball((.315*m,2.715,9.95),.07,'head','eye')
 rigid('mouth',tube(bez((0,2.1,9.5),(0,2.18,10.0),(0,2.2,10.5),(0,2.17,10.95),9),.1*np.array([1,1,1,.95,.9,.8,.65,.45,.05]),10,1.5),'jaw',(1,1,0,0))
+
+# ---------------------------------------------------------------- saddle: leather laid over the real back, girths, seat, pommel and foot rests
+SEATZ=1.12; YS=surf(SEATZ); print('seat',YS)
+Q=[]; q_=lambda a,ra,b,rb,sx=1,sy=1:Q.append([*a,ra,*b,rb,sx,sy,0,.03])
+q_((0,YS+.12,.82),.17,(0,YS+.12,1.46),.15,1.0,1.0); q_((0,YS+.30,.86),.15,(0,YS+.27,1.34),.12,1.12,.62); q_((-.15,YS+.36,.76),.038,(.15,YS+.36,.76),.038); q_((0,YS+.24,.80),.12,(0,YS+.36,.77),.05,1.6,.6)
+q_((0,YS+.22,1.50),.12,(0,YS+.44,1.60),.05); q_((-.16,YS+.60,1.615),.021,(.16,YS+.60,1.615),.021); 
+for m_ in(1,-1): q_((m_*.05,YS+.40,1.60),.022,(m_*.10,YS+.60,1.615),.02); q_((m_*.20,YS+.12,1.22),.03,(m_*.40,YS-.02,1.27),.026); q_((m_*.33,YS-.005,1.25),.03,(m_*.53,YS-.03,1.27),.028)
+Q=np.array(Q,float)
+@njit(parallel=True,fastmath=True)
+def sgrid(xs,ys,zs,P,Q,ys0):
+    o=np.empty((xs.size,ys.size,zs.size),np.float32)
+    for i in prange(xs.size):
+        for j in range(ys.size):
+            for k in range(zs.size):
+                x,y,z=xs[i],ys[j],zs[k]; d=sdf(x,y,z,P,False); s=9.
+                for n in range(Q.shape[0]): s=smin(s,rcone(x,y,z,Q[n]),.05) if s<8.9 else rcone(x,y,z,Q[n])
+                lim=max(abs(z-1.12)-(.62-.10*abs(x)),.55-y); b=max(max(-.03-d,d-.045),lim)                          # blanket
+                hem=max(max(-.03-d,d-.070),max(abs(lim+.045)-.028,lim)); g=max(max(-.03-d,d-.035),min(abs(z-.74),abs(z-1.52))-.055)   # stitched hem, girths
+                o[i,j,k]=min(min(s,b),min(hem,g))
+    return o
+h_=.022; lo_=np.array([-1.75,-1.75,.3]); f_=sgrid(np.arange(lo_[0],1.75,h_),np.arange(lo_[1],YS+.8,h_),np.arange(lo_[2],1.95,h_),P,Q,YS); v,t,_,_=measure.marching_cubes(f_,0,spacing=(h_,)*3); v=v+lo_; v,t=decimate(v,t,14000)
+n=np.zeros_like(v); fn=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]])
+for c_ in range(3): np.add.at(n,t[:,c_],fn)
+n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9; dS=np.array([sdf(*p,P,False) for p in v])
+if np.mean([sdf(*(p+q*.02),P,False)-sdf(*(p-q*.02),P,False) for p,q in zip(v[::50],n[::50])])<0: n=-n
+j,w=weights(v); ch_=BI['chest']; rigid_=(dS>.09); j[rigid_]=[ch_,0,0,0]; w[rigid_]=[1,0,0,0]
+add('saddle',v,n,np.stack([np.arctan2(v[:,0],v[:,1]+.2)*1.5,v[:,2]],1),t,j,w,np.stack([np.clip(.45+dS*3,.35,1),rigid_*1.,np.clip(dS*8,0,1),0*dS],1))
 
 # ---------------------------------------------------------------- wing membrane
 def polyline(pts,n):
@@ -405,7 +436,9 @@ for part,lst in parts.items():
     for v,n,uv,t,j,w,c in lst:
         cat[0].append(v);cat[1].append(n);cat[2].append(uv);cat[3].append(np.asarray(t)+o);cat[4].append(j);cat[5].append(w);cat[6].append(c);o+=len(v)
     v,n,uv,t,j,w,c=[np.concatenate(x) for x in cat]; fl=((np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]])*n[t].mean(1)).sum(1)<0); print(part,'flipped',fl.mean()); t[fl]=t[fl][:,::-1]; tot+=len(t); print(part,len(v),len(t)); assert len(v)<2**32 and np.isfinite(v).all() and np.isfinite(n).all()
-    a=dict(POSITION=push(v.astype('<f4'),5126,'VEC3',34962,True),NORMAL=push(n.astype('<f4'),5126,'VEC3',34962),TEXCOORD_0=push(uv.astype('<f4'),5126,'VEC2',34962),
+    edge=np.zeros(len(v))
+    if part=='skin': e_=np.concatenate(EDGE); edge[:len(e_)]=e_
+    a=dict(_EDGE=push(edge.astype('<f4'),5126,'SCALAR',34962),POSITION=push(v.astype('<f4'),5126,'VEC3',34962,True),NORMAL=push(n.astype('<f4'),5126,'VEC3',34962),TEXCOORD_0=push(uv.astype('<f4'),5126,'VEC2',34962),
       JOINTS_0=push(j.astype('<u2'),5123,'VEC4',34962),WEIGHTS_0=push(w.astype('<f4'),5126,'VEC4',34962),COLOR_0=push(c.astype('<f4'),5126,'VEC4',34962))
     ix=push(t.reshape(-1).astype('<u4'),5125,'SCALAR',34963); mats.append(dict(name=part,doubleSided=part=='wing')); meshes.append(dict(name=part,primitives=[dict(attributes=a,indices=ix,material=len(mats)-1)]))
 ibm=push(ib.reshape(-1,16),5126,'MAT4'); sc=[0]
@@ -414,4 +447,4 @@ g=dict(asset=dict(version='2.0',generator='build_dragon.py'),scene=0,scenes=[dic
 js=json.dumps(g,separators=(',',':')).encode(); js+=b' '*(-len(js)%4); buf+=b'\0'*(-len(buf)%4)
 os.makedirs(os.path.dirname(OUT),exist_ok=True)
 open(OUT,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(js)+len(buf))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(buf),b'BIN\0')+buf)
-print('tris',tot,'bones',len(order),os.path.getsize(OUT)//1024,'KB')
+print('seat_y',YS); print('tris',tot,'bones',len(order),os.path.getsize(OUT)//1024,'KB')
